@@ -17,19 +17,40 @@ export function backdropSvg() {
         <stop offset="0" stop-color="#ffb45e"/><stop offset=".4" stop-color="#f06414"/>
         <stop offset="1" stop-color="#7a1e06"/>
       </linearGradient>
+      <radialGradient id="vig" cx=".5" cy=".42" r=".85">
+        <stop offset=".55" stop-color="#000" stop-opacity="0"/>
+        <stop offset="1" stop-color="#000" stop-opacity=".55"/>
+      </radialGradient>
     </defs>
     <rect width="1280" height="720" fill="url(#sky)"/>
-    <circle cx="880" cy="300" r="240" fill="url(#sun)" opacity=".85"/>
-    <circle cx="880" cy="300" r="86" fill="#ffd98a" opacity=".92"/>
-    <path d="M0 470 L180 330 L330 440 L520 300 L700 450 L900 320 L1080 440 L1280 340 L1280 720 L0 720 Z" fill="#33101c" opacity=".85"/>
-    <path d="M0 540 L220 430 L430 530 L640 420 L860 545 L1060 450 L1280 540 L1280 720 L0 720 Z" fill="#1d0a12"/>
-    <path d="M520 300 L565 345 L540 350 L585 400 L545 405 L600 470 L520 470 L470 400 L505 395 L465 345 L495 340 Z" fill="#12060c"/>
-    <path d="M545 318 q10 60 -6 104 q-8 26 12 44" stroke="url(#lava)" stroke-width="9" fill="none" stroke-linecap="round"/>
-    <path d="M0 720 L0 640 Q320 590 640 632 Q960 674 1280 626 L1280 720 Z" fill="#14070b"/>
-    <path d="M60 690 Q340 650 620 682 T1220 672" stroke="url(#lava)" stroke-width="7" fill="none" stroke-linecap="round" opacity=".9"/>
-    <path d="M180 712 Q520 682 900 706" stroke="#ff8a3c" stroke-width="4" fill="none" stroke-linecap="round" opacity=".65"/>
+    ${starField()}
+    <circle cx="880" cy="300" r="250" fill="url(#sun)" opacity=".85"/>
+    <circle cx="880" cy="300" r="84" fill="#ffd98a" opacity=".92"/>
+    <circle cx="880" cy="300" r="84" fill="none" stroke="#fff3c0" stroke-width="3" opacity=".5"/>
+    <path d="M0 478 L150 356 L268 438 L408 322 L540 446 L676 340 L812 452 L958 336 L1104 444 L1280 352 L1280 720 L0 720 Z" fill="#3d1424" opacity=".8"/>
+    <path d="M408 322 L436 352 L414 358 L446 398" stroke="#ff8a3c" stroke-width="4" fill="none" opacity=".55" stroke-linecap="round"/>
+    <path d="M958 336 L986 368 L962 374 L992 412" stroke="#ff8a3c" stroke-width="4" fill="none" opacity=".5" stroke-linecap="round"/>
+    <path d="M0 552 L196 446 L372 540 L560 436 L748 548 L928 452 L1108 544 L1280 462 L1280 720 L0 720 Z" fill="#22101a"/>
+    <path d="M196 446 L224 478 L200 484 L232 524 M748 548 L776 512 L800 540" stroke="#f06414" stroke-width="4" fill="none" opacity=".45" stroke-linecap="round"/>
+    <path d="M0 720 L0 648 Q300 600 620 638 Q940 676 1280 632 L1280 720 Z" fill="#15080c"/>
+    <path d="M-10 706 Q240 664 470 692 Q720 722 960 688 Q1120 666 1290 690" stroke="url(#lava)" stroke-width="10" fill="none" stroke-linecap="round" opacity=".9"/>
+    <path d="M-10 706 Q240 664 470 692 Q720 722 960 688 Q1120 666 1290 690" stroke="#ffd98a" stroke-width="3" fill="none" stroke-linecap="round" opacity=".8"/>
+    <path d="M120 720 L196 664 L252 720Z M1030 720 L1108 658 L1172 720Z" fill="#0e0509"/>
     ${emberDots()}
+    <rect width="1280" height="720" fill="url(#vig)"/>
   </svg>`;
+}
+
+function starField() {
+  let out = "";
+  let seed = 31;
+  const next = () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; };
+  for (let i = 0; i < 70; i++) {
+    const x = Math.round(next() * 1280);
+    const y = Math.round(next() * 300);
+    out += `<circle cx="${x}" cy="${y}" r="${(0.7 + next() * 1.4).toFixed(1)}" fill="#ffe9c4" opacity="${(0.2 + next() * 0.55).toFixed(2)}"/>`;
+  }
+  return out;
 }
 
 function emberDots() {
@@ -72,6 +93,14 @@ export function heroSvg(size = 240) {
     <path d="M200 92 q9 12 0 22 q-9 -10 0 -22Z" fill="#ffd98a"/>
     <path d="M76 218 L96 204 L118 220 L142 204 L174 218 L170 228 L70 228Z" fill="#1d0a12"/>
     <path d="M92 176 q26 14 52 0" stroke="#ff8a3c" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M88 118 Q82 160 88 202 M148 118 Q154 160 148 202" stroke="#241016" stroke-width="5" fill="none" opacity=".55" stroke-linecap="round"/>
+    <path d="M96 104 Q118 118 140 104 L136 122 Q118 132 100 122Z" fill="#e05a1a"/>
+    <path d="M132 116 q14 22 8 44 l-12 -6 q6 -20 4 -38Z" fill="#c94e12"/>
+    <rect x="92" y="158" width="52" height="11" rx="5" fill="#2a1408"/>
+    <rect x="110" y="156" width="16" height="15" rx="3" fill="none" stroke="#ffb45e" stroke-width="3"/>
+    <circle cx="118" cy="140" r="7" fill="#ffd98a"/>
+    <path d="M118 132 q6 8 0 16 q-6 -8 0 -16Z" fill="#f06414"/>
+    <path d="M100 92 q18 8 36 0" stroke="#d9a878" stroke-width="3" fill="none" opacity=".7"/>
   </svg>`;
 }
 
@@ -98,7 +127,12 @@ const ENEMY_ART = {
     <circle cx="94" cy="112" r="9" fill="#ffd98a"/><circle cx="126" cy="112" r="9" fill="#ffd98a"/>
     <circle cx="94" cy="113" r="4" fill="#241016"/><circle cx="126" cy="113" r="4" fill="#241016"/>
     <path d="M94 140 L102 156 L110 142 L118 156 L126 140" fill="#fff3d0"/>
-    <path d="M110 160 q14 20 0 34 q-14 -14 0 -34Z" fill="#ff8a3c"/>`,
+    <path d="M110 160 q14 20 0 34 q-14 -14 0 -34Z" fill="#ff8a3c"/>
+    <path d="M92 96 Q56 66 26 78 M128 96 Q164 66 194 78 M84 118 Q52 104 34 112 M136 118 Q168 104 186 112" stroke="#2c1626" stroke-width="4" fill="none" opacity=".7"/>
+    <path d="M88 76 L84 56 L98 68Z M132 76 L136 56 L122 68Z" fill="#e88aa8"/>
+    <ellipse cx="110" cy="140" rx="22" ry="28" fill="#8a4a68"/>
+    <path d="M96 166 l-4 12 M124 166 l4 12" stroke="#4a2438" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="110" cy="128" r="4" fill="#e88aa8"/>`,
   wraith: () => `
     <ellipse cx="110" cy="200" rx="56" ry="11" fill="#000" opacity=".5"/>
     <path d="M110 18 C66 34 52 92 62 150 L48 206 L78 184 L96 210 L114 182 L132 208 L148 182 L172 204 L158 146 C168 90 152 34 110 18Z" fill="#3d3a52" opacity=".96"/>
@@ -143,11 +177,18 @@ const ENEMY_ART = {
     <circle cx="100" cy="58" r="3.5" fill="#ffb45e"/><circle cx="120" cy="58" r="3.5" fill="#ffb45e"/>
     <path d="M110 104 q16 20 0 40 q-16 -20 0 -40Z" fill="#ff8a3c"/>
     <path d="M66 92 Q30 110 36 152 L66 146Z" fill="#5a463c"/>
-    <path d="M154 92 Q196 78 204 40" stroke="#5a463c" stroke-width="20" fill="none" stroke-linecap="round"/>
-    <path d="M204 40 L216 6 L226 12 L214 48Z" fill="#cfd4dc"/>
+    <path d="M154 92 Q190 78 196 42" stroke="#5a463c" stroke-width="20" fill="none" stroke-linecap="round"/>
+    <path d="M196 42 L206 8 L215 14 L205 50Z" fill="#cfd4dc"/>
     <path d="M36 118 h44 v58 q-22 18 -44 0Z" fill="#7a2436" stroke="#ffb45e" stroke-width="4"/>
     <path d="M58 128 q12 16 0 32 q-12 -16 0 -32Z" fill="#ffd98a"/>
-    <path d="M80 186 h24 v20 h-28Z M118 186 h24 l4 20 h-28Z" fill="#33261f"/>`,
+    <path d="M80 186 h24 v20 h-28Z M118 186 h24 l4 20 h-28Z" fill="#33261f"/>
+    <path d="M62 84 Q110 66 158 84 L150 104 Q110 90 70 104Z" fill="#8a7466"/>
+    <circle cx="72" cy="92" r="15" fill="#6e5648" stroke="#ffb45e" stroke-width="3"/>
+    <circle cx="150" cy="92" r="15" fill="#6e5648" stroke="#ffb45e" stroke-width="3"/>
+    <path d="M84 150 h52 M88 164 h44" stroke="#33261f" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="88" cy="122" r="3.5" fill="#ffd98a"/><circle cx="132" cy="122" r="3.5" fill="#ffd98a"/>
+    <path d="M110 16 q10 -16 30 -18 q-4 18 -18 28Z" fill="#ff8a3c"/>
+    <path d="M196 42 L206 8 L215 14 L205 50Z" fill="#ffe2a0" opacity=".45"/>`,
   hound: () => `
     <ellipse cx="110" cy="200" rx="74" ry="11" fill="#000" opacity=".5"/>
     <path d="M36 150 Q30 96 92 88 L150 92 Q196 100 192 140 Q188 176 140 180 L70 180 Q40 176 36 150Z" fill="#4a2c20"/>
@@ -160,6 +201,8 @@ const ENEMY_ART = {
     <path d="M66 180 v22 M150 180 v22" stroke="#3a2115" stroke-width="16" stroke-linecap="round"/>
     <path d="M70 104 q14 -22 34 -24 M104 100 q16 -20 34 -18" stroke="#ff8a3c" stroke-width="6" fill="none" stroke-linecap="round"/>`,
   monarch: () => `
+    <circle cx="110" cy="112" r="102" fill="#ff7a2c" opacity=".13"/>
+    <circle cx="110" cy="112" r="102" fill="none" stroke="#ffb45e" stroke-width="2" opacity=".3" stroke-dasharray="4 10"/>
     <ellipse cx="110" cy="206" rx="82" ry="13" fill="#000" opacity=".6"/>
     <path d="M110 34 C64 52 48 118 58 182 L40 214 L82 196 L110 216 L138 196 L180 214 L162 178 C172 116 156 52 110 34Z" fill="#241428"/>
     <path d="M110 34 C82 46 70 82 76 118 L144 118 C150 80 138 46 110 34Z" fill="#160a1c"/>
@@ -169,12 +212,18 @@ const ENEMY_ART = {
     <path d="M96 112 Q110 104 124 112" stroke="#0e0614" stroke-width="4" fill="none" stroke-linecap="round"/>
     <path d="M72 52 L60 8 L92 34 L110 2 L128 34 L160 8 L148 52 Q110 66 72 52Z" fill="#c9973c" stroke="#ffe2a0" stroke-width="3"/>
     <circle cx="110" cy="40" r="8" fill="#e0452c"/>
-    <path d="M58 140 Q16 156 12 196" stroke="#241428" stroke-width="20" fill="none" stroke-linecap="round"/>
-    <path d="M162 140 Q204 124 208 84" stroke="#241428" stroke-width="20" fill="none" stroke-linecap="round"/>
-    <path d="M208 84 L208 30" stroke="#8a7466" stroke-width="7" stroke-linecap="round"/>
-    <circle cx="208" cy="22" r="15" fill="#ff8a3c"/>
-    <circle cx="208" cy="22" r="26" fill="#ffb45e" opacity=".35"/>
-    <path d="M110 136 q18 24 0 48 q-18 -24 0 -48Z" fill="#ff7a2c"/>`,
+    <path d="M58 140 Q20 156 16 196" stroke="#241428" stroke-width="20" fill="none" stroke-linecap="round"/>
+    <path d="M162 140 Q192 126 194 88" stroke="#241428" stroke-width="20" fill="none" stroke-linecap="round"/>
+    <path d="M194 88 L194 38" stroke="#c9973c" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="194" cy="30" r="21" fill="#ffb45e" opacity=".35"/>
+    <circle cx="194" cy="30" r="13" fill="#ff8a3c"/>
+    <circle cx="190" cy="26" r="4" fill="#ffe9b0"/>
+    <path d="M110 136 q18 24 0 48 q-18 -24 0 -48Z" fill="#ff7a2c"/>
+    <path d="M76 128 Q110 144 144 128" stroke="#c9973c" stroke-width="5" fill="none"/>
+    <circle cx="88" cy="136" r="5" fill="#e0452c"/><circle cx="110" cy="142" r="6" fill="#ffb45e"/><circle cx="132" cy="136" r="5" fill="#9fd8ff"/>
+    <path d="M84 160 Q78 186 84 206 M136 160 Q142 186 136 206" stroke="#0e0614" stroke-width="5" fill="none" opacity=".6"/>
+    <path d="M92 58 l6 14 M128 58 l-6 14" stroke="#b8a888" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="78" cy="44" r="5" fill="#9fd8ff"/><circle cx="142" cy="44" r="5" fill="#9fd8ff"/>`,
 };
 
 export function enemySvg(art, size = 220) {
@@ -203,6 +252,11 @@ const ICON_PATHS = {
   dagger: '<path d="M72 10 L92 16 L50 72 L38 60Z" fill="#bfefff" opacity=".9"/><path d="M38 60 L20 84 M34 52 L52 70" stroke="#2c5a6e" stroke-width="8" stroke-linecap="round"/>',
   rhythm: '<circle cx="36" cy="80" r="15" fill="#ffd98a"/><circle cx="82" cy="70" r="15" fill="#ff9ad5"/><path d="M50 80 V26 L96 16 V70 M50 40 L96 30" stroke="#f3e5cf" stroke-width="7" fill="none"/>',
   root: '<path d="M55 8 v44 M55 52 Q34 62 28 92 M55 52 Q76 62 84 92 M55 52 v48 M40 34 Q24 30 16 16 M70 34 Q86 30 94 16" stroke="#7fae6b" stroke-width="9" fill="none" stroke-linecap="round"/>',
+  backdraft: '<path d="M14 70 Q40 30 78 38 Q96 42 92 58 Q88 72 72 66 Q84 54 70 50 Q40 44 28 78Z" fill="#ff8a3c"/><path d="M22 92 Q52 62 92 74" stroke="#ffd98a" stroke-width="8" fill="none" stroke-linecap="round"/>',
+  held: '<path d="M28 78 Q55 96 82 78 L74 60 Q55 72 36 60Z" fill="#f0c8a0"/><path d="M55 16 Q78 44 70 62 Q62 76 48 68 Q34 58 42 38 Q46 50 55 50 Q48 32 55 16Z" fill="#ffb45e"/>',
+  inferno: '<circle cx="55" cy="58" r="34" fill="#f06414"/><path d="M55 6 Q66 30 88 34 Q70 44 74 64 Q92 60 96 78 Q76 74 66 92 Q58 74 40 80 Q48 62 30 56 Q48 48 44 28 Q54 40 55 6Z" fill="#ff8a3c"/><circle cx="55" cy="58" r="15" fill="#ffe9b0"/>',
+  rekindle: '<path d="M30 88 Q14 58 36 40 Q34 58 48 60 Q44 30 64 14 Q68 38 84 48 Q98 68 82 86 Q64 100 44 96Z" fill="#ffb45e"/><path d="M55 96 Q40 76 54 60 Q60 74 68 72 Q80 84 66 96Z" fill="#fff3c0"/>',
+  dance: '<path d="M55 10 Q70 34 62 52 Q84 44 92 62 Q74 64 72 84 Q60 70 46 80 Q48 62 30 58 Q46 50 42 32 Q52 44 55 10Z" fill="#ff9ad5"/><circle cx="28" cy="88" r="7" fill="#ffd98a"/><circle cx="86" cy="92" r="6" fill="#ffd98a"/>',
 };
 
 export function cardArtSvg(icon, hue) {
@@ -215,7 +269,12 @@ export function cardArtSvg(icon, hue) {
     </linearGradient></defs>
     <rect width="110" height="110" fill="url(#cg${hue})"/>
     <circle cx="86" cy="20" r="26" fill="hsl(${hue} 90% 65%)" opacity=".35"/>
+    <circle cx="55" cy="56" r="40" fill="hsl(${hue} 95% 70%)" opacity=".16"/>
     <path d="M0 96 L26 66 L48 88 L72 60 L110 92 L110 110 L0 110Z" fill="#14070b" opacity=".55"/>
     <g transform="translate(0 2)">${path}</g>
+    <circle cx="16" cy="18" r="2.4" fill="#ffe9c4" opacity=".8"/>
+    <circle cx="96" cy="52" r="2" fill="#ffe9c4" opacity=".7"/>
+    <circle cx="24" cy="52" r="1.8" fill="#ffe9c4" opacity=".6"/>
+    <rect x="3" y="3" width="104" height="104" fill="none" stroke="hsl(${hue} 85% 72%)" stroke-width="2" opacity=".45"/>
   </svg>`;
 }

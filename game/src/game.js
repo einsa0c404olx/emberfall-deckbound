@@ -61,7 +61,7 @@ function newRun(seedText) {
     hp: 72, maxHp: 72, gold: 99,
     deck: STARTER_DECK.map((key) => makeCard(key)),
     relics: [], map: buildMap(), currentNode: null, floor: 0,
-    stats: { battles: 0, cardsPlayed: 0, goldEarned: 0, turns: 0 },
+    stats: { battles: 0, cardsPlayed: 0, goldEarned: 0, turns: 0, maxHeat: 0, damageDealt: 0 },
     phoenixUsed: false, log: "The mountain is awake. Choose your first room.",
   };
   combat = null;
@@ -90,11 +90,11 @@ function buildMap() {
         else if (roll < 0.54) type = "shop";
         else if (roll < 0.62) type = "treasure";
       }
-      const spread = count === 1 ? 0.5 : 0.16 + (0.68 * i) / (count - 1);
+      const spread = count === 1 ? 0.5 : 0.14 + (0.72 * i) / (count - 1);
       nodes.push({
         id: `r${row}n${i}`, row, col: i, type,
-        x: Math.round(70 + spread * 840 + randInt(-26, 26)),
-        y: row === rowCounts.length - 1 ? 72 : Math.round(482 - row * 57),
+        x: Math.round(60 + spread * 860 + randInt(-16, 16)),
+        y: row === rowCounts.length - 1 ? 64 : Math.round(490 - row * 56),
         edges: [], done: false,
       });
     }
@@ -130,6 +130,7 @@ function cardHtml(card, extraClass = "", attrs = "") {
   return `
   <div class="card ${def.type} ${def.rarity} ${extraClass}" ${attrs} title="${esc(def.name)}">
     <div class="cost">${def.cost}</div>
+    ${def.retain ? `<div class="kw">RETAIN</div>` : ""}${def.exhaust ? `<div class="kw exhaust-kw">EXHAUST</div>` : ""}
     <div class="cname">${esc(def.name)}${card.upgraded ? " +" : ""}</div>
     <div class="cart">${cardArtSvg(def.icon, def.hue)}</div>
     <div class="ctype">${def.type}</div>
@@ -141,6 +142,7 @@ function cardHtml(card, extraClass = "", attrs = "") {
 function renderTopbar() {
   if (!run || screen === "title") {
     topbarEl.innerHTML = `<span class="brand">EMBERFALL DECKBOUND</span><span class="spacer"></span>
+      <button data-action="howto">? How to play</button>
       <button data-action="mute">${isMuted() ? "♪ Sound off" : "♪ Sound on"}</button>`;
     return;
   }
@@ -154,6 +156,7 @@ function renderTopbar() {
     <span class="stat">Floor <b>${run.floor + 1}</b> / 8</span>
     <span class="relicrow">${relics}</span>
     <span class="spacer"></span>
+    <button data-action="howto" title="How to play (H)">?</button>
     <button data-action="view-deck">Deck (${run.deck.length})</button>
     <button data-action="mute">${isMuted() ? "♪ Off" : "♪ On"}</button>`;
 }
@@ -215,7 +218,10 @@ function renderTitle() {
         <div><b>◆ Draft</b>Win rooms to add cards, rest to upgrade, shop and gamble on events.</div>
         <div><b>♛ Ascend</b>Eight floors of branching rooms end at the Ashen Monarch. One life. No mercy.</div>
       </div>
-      <button class="bigbtn" data-action="start">BEGIN THE CLIMB</button>
+      <div class="title-btns">
+        <button class="bigbtn" data-action="start">BEGIN THE CLIMB</button>
+        <button class="ghostbtn" data-action="howto">How to play</button>
+      </div>
       <label class="seedrow">Run seed <input id="seed-input" value="emberfall" maxlength="24">
         <span>Keys: <span class="kbd">1</span>–<span class="kbd">9</span> play card · <span class="kbd">E</span> end turn</span></label>
     </div>
@@ -230,9 +236,13 @@ function renderMap() {
     for (const targetId of node.edges) {
       const target = nodeById(targetId);
       const lit = available.has(targetId) && (run.currentNode === node.id || !run.currentNode);
+      const walked = node.done && target.done;
+      if (lit) edges += `<line x1="${node.x}" y1="${node.y}" x2="${target.x}" y2="${target.y}"
+        stroke="rgba(255,140,50,.35)" stroke-width="11" stroke-linecap="round"/>`;
       edges += `<line x1="${node.x}" y1="${node.y}" x2="${target.x}" y2="${target.y}"
-        stroke="${lit ? "#ffb45e" : "rgba(245,220,186,.34)"}" stroke-width="${lit ? 4 : 2.5}"
-        stroke-dasharray="${lit ? "0" : "7 8"}" stroke-linecap="round"/>`;
+        stroke="${lit ? "#ffc98a" : walked ? "rgba(255,190,130,.75)" : "rgba(245,220,186,.42)"}"
+        stroke-width="${lit ? 4.5 : 3}"
+        stroke-dasharray="${lit || walked ? "0" : "2 9"}" stroke-linecap="round"/>`;
     }
   }
   const nodes = allNodes().map((node) => {
@@ -240,10 +250,12 @@ function renderMap() {
       available.has(node.id) ? "available" : "",
       node.done ? "done" : "",
       run.currentNode === node.id ? "current" : ""].join(" ");
+    const side = node.type === "boss" ? "below" : node.x < 490 ? "right" : "left";
     return `<div class="${cls}" style="left:${node.x}px;top:${node.y}px"
       ${available.has(node.id) ? `data-action="enter-node" data-id="${node.id}"` : ""}
       title="${NODE_LABELS[node.type]}">${NODE_GLYPHS[node.type]}
-      <span class="nlab">${NODE_LABELS[node.type]}</span></div>`;
+      ${run.currentNode === node.id ? `<span class="you-tag ${side === "right" ? "on-left" : "on-right"}">${side === "right" ? "YOU ▸" : "◂ YOU"}</span>` : ""}
+      <span class="nlab ${side}">${NODE_LABELS[node.type]}</span></div>`;
   }).join("");
   screenEl.innerHTML = `
   <div class="map-wrap">
@@ -423,19 +435,32 @@ function renderPick() {
 }
 
 // ---------- end screens ----------
+function runScore() {
+  const s = run.stats;
+  return (run.floor + 1) * 100 + s.battles * 150 + s.damageDealt * 2
+    + s.goldEarned + run.deck.length * 10 + run.relics.length * 120
+    + (run.hp > 0 ? 1000 + run.hp * 10 : 0);
+}
 function renderEnd() {
   const won = run.hp > 0;
+  const s = run.stats;
+  const cells = [
+    ["Floors climbed", `${run.floor + 1} / 8`], ["Battles won", s.battles],
+    ["Cards played", s.cardsPlayed], ["Damage dealt", s.damageDealt],
+    ["Gold earned", s.goldEarned], ["Peak Heat", `${s.maxHeat} 🔥`],
+    ["Final deck", `${run.deck.length} cards`], ["Relics", run.relics.length],
+  ];
   screenEl.innerHTML = `
   <div class="screen-pad"><div class="end-wrap">
     <h2>${won ? "♛ THE MOUNTAIN FALLS" : "☠ ASHES TO ASHES"}</h2>
     <p class="tagline">${won
       ? "The Ashen Monarch crumbles. Emberfall is yours, deckbound."
       : "The stair keeps another climber. Your deck scatters on the wind."}</p>
-    <div class="panel stats">
-      Floors climbed <b>${run.floor + 1}</b> · Battles won <b>${run.stats.battles}</b><br>
-      Cards played <b>${run.stats.cardsPlayed}</b> · Gold earned <b>${run.stats.goldEarned}</b><br>
-      Final deck <b>${run.deck.length} cards</b> · Relics <b>${run.relics.length}</b> · Seed “${esc(run.seed)}”
+    <div class="score-line">RUN SCORE <b>${runScore().toLocaleString("en-US")}</b></div>
+    <div class="panel stats-grid">
+      ${cells.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("")}
     </div>
+    <p class="sub">Seed “${esc(run.seed)}” · ${s.turns} turns of combat</p>
     <button class="bigbtn" data-action="restart">CLIMB AGAIN</button>
   </div></div>`;
 }
@@ -473,6 +498,7 @@ function intentText(enemy) {
     const each = Math.max(1, Math.floor((move.value + enemy.might) * (enemy.weak > 0 ? 0.75 : 1)));
     return { label: `⚔ ${each}${move.hits > 1 ? ` × ${move.hits}` : ""}`, cls: "" };
   }
+  if (move.kind === "drain") return { label: `☾ Drain ${move.value}`, cls: "buff" };
   if (move.kind === "defend") return { label: `🛡 Block ${move.value}`, cls: "calm" };
   if (move.kind === "buff") return { label: `▲ ${move.label || "Powers up"}`, cls: "buff" };
   return { label: `☾ ${move.label || "Hexes you"}`, cls: "buff" };
@@ -484,7 +510,7 @@ function startCombat(node) {
     node, enemies,
     drawPile: shuffle(run.deck.map((c) => ({ ...c }))),
     hand: [], discardPile: [], exhaustPile: [],
-    energy: 3, maxEnergy: 3, turn: 0, busy: false,
+    energy: 3, maxEnergy: 3, turn: 0, busy: false, heat: 0, tempMight: 0,
     playerBlock: hasRelic("basalt_ring") ? 5 : 0,
     might: 0, thorns: 0, regen: 0, plating: 0,
     playerBurn: 0, playerVuln: 0, playerWeak: 0,
@@ -509,6 +535,8 @@ function drawCards(count) {
 
 function beginPlayerTurn(first = false) {
   combat.turn += 1;
+  combat.heat = 0;
+  combat.tempMight = 0;
   run.stats.turns += 1;
   combat.energy = combat.maxEnergy + (first && hasRelic("ember_heart") ? 1 : 0);
   if (!first) combat.playerBlock = 0;
@@ -536,6 +564,24 @@ function currentTarget() {
   return combat.enemies[combat.target];
 }
 
+// Heat: every card played stokes the meter. At 3 Heat you Kindle
+// (+1 Energy); at 5 you Blaze (+3 attack damage for the turn).
+function gainHeat(amount) {
+  const before = combat.heat;
+  combat.heat = Math.min(6, combat.heat + amount);
+  run.stats.maxHeat = Math.max(run.stats.maxHeat, combat.heat);
+  if (before < 3 && combat.heat >= 3) {
+    combat.energy += 1;
+    floaterOn(".heat-meter", "🔥 KINDLED +1 Energy", "#ffb45e", 29);
+    playSound("burn");
+  }
+  if (before < 5 && combat.heat >= 5) {
+    combat.tempMight += 3;
+    floaterOn(".heat-meter", "🔥 BLAZING +3 damage", "#ff8a3c", 29);
+    banner("BLAZING");
+  }
+}
+
 function damageEnemy(enemy, rawAmount, ignoreBlock = false) {
   if (enemy.hp <= 0) return 0;
   let amount = rawAmount;
@@ -546,6 +592,16 @@ function damageEnemy(enemy, rawAmount, ignoreBlock = false) {
     if (absorbed > 0) floaterOn(`[data-enemy="${combat.enemies.indexOf(enemy)}"]`, `🛡 ${absorbed}`, "#bfe3ff", 27);
   }
   enemy.hp = Math.max(0, enemy.hp - amount);
+  run.stats.damageDealt += amount;
+  if (enemy.boss && !enemy.phase && enemy.hp > 0 && enemy.hp <= enemy.maxHp / 2) {
+    enemy.phase = true;
+    enemy.might += 2;
+    enemy.block += 10;
+    enemy.moveIdx = 2; // next intent: the three-blow sceptre flurry
+    combat.log = "The Monarch's mask cracks — he is ENRAGED. Might up, guard up!";
+    banner("THE MONARCH ENRAGES");
+    playSound("burn");
+  }
   const el = screenEl.querySelector(`[data-enemy="${combat.enemies.indexOf(enemy)}"]`);
   if (el) { el.classList.remove("hit"); void el.offsetWidth; el.classList.add("hit"); }
   if (amount > 0) floaterOn(`[data-enemy="${combat.enemies.indexOf(enemy)}"]`, `-${amount}`, "#ffd98a", amount >= 18 ? 46 : 36);
@@ -582,23 +638,28 @@ async function playCard(handIndex) {
   const card = combat.hand[handIndex];
   if (!card) return;
   const def = cardDef(card);
-  if (def.cost > combat.energy) {
+  const isX = def.cost === "X";
+  const cost = isX ? combat.energy : def.cost;
+  if (isX ? combat.energy < 1 : def.cost > combat.energy) {
     combat.log = `Not enough Energy for ${def.name}.`;
     render();
     return;
   }
   combat.busy = true;
-  combat.energy -= def.cost;
+  combat.energy -= cost;
   combat.hand.splice(handIndex, 1);
   run.stats.cardsPlayed += 1;
+  gainHeat(1 + (def.heat || 0));
   playSound(def.type === "attack" ? "hit" : def.heal ? "heal" : "card");
   const targets = def.all ? livingEnemies() : [currentTarget()].filter(Boolean);
 
-  if (def.dmg) {
+  const baseDamage = def.dmgPerEnergy ? def.dmgPerEnergy * cost : def.dmg;
+  if (baseDamage) {
     for (const enemy of targets) {
       const hits = def.hits || 1;
       for (let h = 0; h < hits && enemy.hp > 0; h++) {
-        let amount = def.dmg + combat.might;
+        let amount = baseDamage + combat.might + combat.tempMight;
+        if (def.burnBonus) amount += Math.min(15, def.burnBonus * enemy.burn);
         if (combat.playerWeak > 0) amount = Math.floor(amount * 0.75);
         if (enemy.vuln > 0) amount = Math.floor(amount * 1.5);
         damageEnemy(enemy, Math.max(1, amount));
@@ -621,6 +682,11 @@ async function playCard(handIndex) {
   if (def.plating) combat.plating += def.plating;
   if (def.heal) { healPlayer(def.heal); floaterOn(".hero-side", `+${def.heal} ♥`, "#a8e88a", 32); }
   if (def.energy) combat.energy += def.energy;
+  if (def.energyFromExhaust) {
+    const gained = Math.min(3, combat.exhaustPile.length);
+    combat.energy += gained;
+    floaterOn(".hero-side", `⚡ +${gained} Energy`, "#ffd98a", 29);
+  }
   if (def.draw) drawCards(def.draw);
   combat.log = `You play ${def.name}.`;
   (def.exhaust ? combat.exhaustPile : combat.discardPile).push(card);
@@ -632,8 +698,8 @@ async function playCard(handIndex) {
 async function endTurn() {
   if (!combat || combat.busy || screen !== "combat") return;
   combat.busy = true;
-  combat.discardPile.push(...combat.hand);
-  combat.hand = [];
+  combat.discardPile.push(...combat.hand.filter((c) => !cardDef(c).retain));
+  combat.hand = combat.hand.filter((c) => cardDef(c).retain);
   render();
   banner("ENEMY TURN");
   await wait(620);
@@ -665,6 +731,15 @@ async function endTurn() {
         await wait(430);
         if (run.hp <= 0) return loseRun();
       }
+    } else if (move.kind === "drain") {
+      let amount = move.value + enemy.might;
+      if (enemy.weak > 0) amount = Math.floor(amount * 0.75);
+      if (combat.playerVuln > 0) amount = Math.floor(amount * 1.5);
+      combat.log = `${enemy.name} drains your warmth!`;
+      const dealt = damagePlayer(Math.max(1, amount));
+      enemy.hp = Math.min(enemy.maxHp, enemy.hp + dealt);
+      floaterOn(`[data-enemy="${combat.enemies.indexOf(enemy)}"]`, `+${dealt} ♥`, "#c9a2ff", 28);
+      if (run.hp <= 0) return loseRun();
     } else if (move.kind === "defend") {
       enemy.block += move.value;
       combat.log = `${enemy.name} braces behind ${move.value} Block.`;
@@ -731,7 +806,7 @@ function statusChips(list) {
 function enemyHtml(enemy, index) {
   const intent = intentText(enemy);
   const hpPct = Math.max(0, Math.round((enemy.hp / enemy.maxHp) * 100));
-  const size = Math.min(268, Math.round(218 * enemy.scale));
+  const size = enemy.boss ? 228 : Math.min(238, Math.round(206 * enemy.scale));
   return `
   <div class="fighter enemy ${enemy.hp <= 0 ? "dead" : ""} ${combat.target === index && enemy.hp > 0 ? "targeted" : ""}"
        data-enemy="${index}" data-action="target" data-index="${index}">
@@ -742,6 +817,7 @@ function enemyHtml(enemy, index) {
       <div class="hpwrap"><div class="bar"><i style="width:${hpPct}%"></i>
         <span>♥ ${enemy.hp} / ${enemy.maxHp}</span></div></div>
       ${statusChips([
+        enemy.phase && { label: "🔥 ENRAGED", cls: "bad" },
         enemy.block > 0 && { label: `🛡 Block ${enemy.block}`, cls: "block" },
         enemy.burn > 0 && { label: `🔥 Burn ${enemy.burn}`, cls: "bad" },
         enemy.vuln > 0 && { label: `◎ Vulnerable ${enemy.vuln}`, cls: "bad" },
@@ -759,9 +835,9 @@ function renderCombat() {
   const hand = combat.hand.map((card, i) => {
     const def = cardDef(card);
     const mid = (handCount - 1) / 2;
-    const rotate = (i - mid) * 4.5;
-    const lift = Math.abs(i - mid) * 9;
-    const playable = def.cost <= combat.energy && !combat.busy;
+    const rotate = (i - mid) * 3.4;
+    const lift = Math.abs(i - mid) * 7;
+    const playable = (def.cost === "X" ? combat.energy >= 1 : def.cost <= combat.energy) && !combat.busy;
     return cardHtml(card, playable ? "" : "unplayable",
       `data-action="play-card" data-index="${i}" style="transform:rotate(${rotate}deg) translateY(${lift}px);z-index:${i + 1}"`);
   }).join("");
@@ -790,6 +866,13 @@ function renderCombat() {
     </div>
     <div class="enemy-side">${combat.enemies.map(enemyHtml).join("")}</div>
     <div class="hand-zone">
+      <div class="heat-meter ${combat.heat >= 5 ? "blazing" : combat.heat >= 3 ? "kindled" : ""}"
+           title="Heat: cards stoke it. 3 Heat = +1 Energy, 5 Heat = +3 attack damage this turn.">
+        <span class="heat-lab">🔥 HEAT</span>
+        <span class="heat-pips">${[1, 2, 3, 4, 5, 6].map((n) =>
+          `<i class="${combat.heat >= n ? "on" : ""} ${n === 3 || n === 5 ? "gate" : ""}"></i>`).join("")}</span>
+        <span class="heat-note">${combat.heat >= 5 ? "BLAZING +3" : combat.heat >= 3 ? "KINDLED +1 ⚡" : "3⚡ · 5🔥"}</span>
+      </div>
       <div class="energy-orb"><div><div class="enum">${combat.energy}/${combat.maxEnergy}</div>
         <div class="elab">ENERGY</div></div></div>
       <div class="pile draw" data-action="view-pile" data-pile="draw"><div><b>${combat.drawPile.length}</b>Draw<br>pile</div></div>
@@ -812,12 +895,44 @@ function showDeckOverlay(title, cards) {
   </div>`;
 }
 
+function showHowto() {
+  overlayEl.innerHTML = `
+  <div class="modal-back">
+    <div class="panel howto-panel">
+      <h2>HOW TO CLIMB</h2>
+      <div class="howto-cols">
+        <div><h3>⚔ Combat</h3>
+          <p>Draw 5 cards, spend <b>Energy</b> to play them. Enemies telegraph
+          their next move: <b>⚔ n</b> is incoming damage, <b>🛡</b> block,
+          <b>▲</b> power up, <b>☾</b> a hex. Click an enemy to target it
+          (or <span class="kbd">Tab</span>), click cards or press
+          <span class="kbd">1</span>–<span class="kbd">9</span>,
+          end with <span class="kbd">E</span>.</p>
+          <p><b>🔥 Heat</b> rises with every card you play in a turn.
+          At <b>3 Heat</b> you gain +1 Energy; at <b>5 Heat</b> your attacks
+          deal +3 damage. Chain cheap cards to stoke it.</p></div>
+        <div><h3>◆ The climb</h3>
+          <p>Eight floors of branching rooms: battles, elites, rests,
+          the Cinder Market, events and treasure, then the Ashen Monarch —
+          who <b>enrages at half health</b>.</p>
+          <p>After each victory draft 1 of 3 cards. Rests heal or forge an
+          upgrade. Elites and treasure grant relics. One life: death ends
+          the run, and your score is tallied either way.</p>
+          <p><b>Statuses:</b> Burn ticks each round · Vulnerable +50% damage
+          taken · Weak −25% dealt · Might +damage · Block absorbs, then fades.</p></div>
+      </div>
+      <button class="bigbtn" data-action="close-overlay">BACK TO THE STAIR</button>
+    </div>
+  </div>`;
+}
+
 // ---------- input ----------
 document.addEventListener("click", (event) => {
   const el = event.target.closest("[data-action]");
   if (!el) return;
   const action = el.dataset.action;
   if (action === "mute") { setMuted(!isMuted()); renderTopbar(); return; }
+  if (action === "howto") { playSound("click"); showHowto(); return; }
   if (action === "start") {
     const seed = document.getElementById("seed-input")?.value.trim() || "emberfall";
     playSound("click");
@@ -893,6 +1008,8 @@ document.addEventListener("keydown", (event) => {
     if (event.key === "Enter") document.querySelector('[data-action="start"]')?.click();
     return;
   }
+  if (event.key.toLowerCase() === "h") { showHowto(); return; }
+  if (event.key === "Escape") { overlayEl.innerHTML = ""; return; }
   if (screen === "title" && (event.key === "Enter" || event.key === " ")) {
     event.preventDefault();
     document.querySelector('[data-action="start"]')?.click();
@@ -965,7 +1082,7 @@ function stageShot(kind) {
     run.relics = ["ember_heart"];
     run.reward = {
       gold: 68, relic: "basalt_ring",
-      cards: [makeCard("wildfire"), makeCard("furnace_rhythm"), makeCard("ironroot_stance")],
+      cards: [makeCard("wildfire"), makeCard("inferno"), makeCard("ember_dance")],
     };
     screen = "reward";
     render();
@@ -987,17 +1104,22 @@ function stageShot(kind) {
     combat.enemies[0].moveIdx = 0; // intent: attack 13
     combat.enemies[1].hp = 19; combat.enemies[1].moveIdx = 1; // intent: attack 9
   } else {
-    combat.enemies[0].hp = 121; combat.enemies[0].burn = 6; combat.enemies[0].vuln = 1;
-    combat.enemies[0].moveIdx = 2; // intent: 9 x 3
+    combat.enemies[0].hp = 96; combat.enemies[0].burn = 6; combat.enemies[0].vuln = 1;
+    combat.enemies[0].phase = true; combat.enemies[0].might = 2; combat.enemies[0].block = 10;
+    combat.enemies[0].moveIdx = 2; // intent: 10 x 3 (enraged)
   }
   combat.turn = 3;
   combat.energy = 3;
+  combat.heat = boss ? 5 : 4;
+  combat.tempMight = boss ? 3 : 0;
   combat.playerBlock = 11;
   combat.might = 2;
-  combat.hand = ["molten_lance", "ash_guard", "wildfire", "smoke_step", "kindle"]
+  combat.hand = (boss
+    ? ["inferno", "molten_lance", "ash_guard", "held_ember", "kindle"]
+    : ["molten_lance", "ash_guard", "wildfire", "backdraft", "kindle"])
     .map((key, i) => makeCard(key, i === 3));
   combat.log = boss
-    ? "The Monarch raises his sceptre — three blows are coming. Block, or burn him first."
+    ? "Enraged, the Monarch raises his sceptre — three blows are coming."
     : "The Knight winds up a heavy blow. Your move, Ember-Bearer.";
   render();
   setTimeout(() => {
